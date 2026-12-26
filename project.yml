@@ -1,0 +1,38 @@
+name: Focus
+options:
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+packages:
+  FocusCore:
+    path: FocusCore
+targets:
+  Focus:
+    type: application
+    platform: macOS
+    sources: [App]
+    dependencies:
+      - package: FocusCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.focus.app
+        PRODUCT_NAME: Focus
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSUIElement: YES
+        # Signed to run locally, not sandboxed (spec section 7).
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_APP_SANDBOX: NO
+schemes:
+  Focus:
+    build:
+      targets:
+        Focus: all
+    run:
+      config: Debug

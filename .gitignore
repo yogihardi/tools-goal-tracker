@@ -1,0 +1,11 @@
+.DS_Store
+*.xcodeproj
+build/
+.build/
+DerivedData/
+xcuserdata/
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+.claude/settings.local.json

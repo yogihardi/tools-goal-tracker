@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(~/Library/Application Support/Focus/focus.sqlite*)",
+      "Edit(~/Library/Application Support/Focus/focus.sqlite*)",
+      "Bash(*Focus/focus.sqlite*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(sudo *)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)",
+      "Bash(rm -r*)",
+      "Bash(rm -f*)",
+      "Bash(brew install*)"
+    ]
+  }
+}
