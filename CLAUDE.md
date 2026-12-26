@@ -1,6 +1,6 @@
 # Focus
 
-A personal Mac focus app. `SPEC.md` is the source of truth; read the relevant section before changing anything.
+A personal Mac focus app. `SPEC.md` is the source of truth; read the relevant section before changing anything. It is kept on the user's Mac and ignored by git: never commit it. If it is missing, ask for it.
 
 ## Commands
 
