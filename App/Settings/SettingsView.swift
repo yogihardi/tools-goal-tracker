@@ -89,6 +89,11 @@ struct SettingsView: View {
             }
             Toggle("Show the widget over full-screen apps", isOn: $settings.showsOverFullScreen)
                 .frame(minHeight: 44)
+            if let version = Bundle.main.object(forInfoDictionaryKey: "FocusVersion") as? String {
+                Palette.line.frame(height: 1)
+                // Selectable, so it can be copied.
+                quiet("Version \(version)").textSelection(.enabled)
+            }
         }
         .font(.barlow(16))
         .padding(28)
