@@ -13,8 +13,7 @@ import Testing
     }
 
     private func draft(_ name: String = "Learn Swift", minutes: Int = 600) -> GoalDraft {
-        GoalDraft(name: name, outcome: "Ship an app", dueDay: "2027-01-31", color: .blue,
-            plan: WeekPlan(minutes: minutes, days: .all))
+        GoalDraft(name: name, outcome: "Ship an app", dueDay: "2027-01-31", color: .blue, weeklyMinutes: minutes)
     }
 
     // MARK: Weekly plans
@@ -24,9 +23,9 @@ import Testing
         let id = try #require(try goals.create(draft(minutes: 600)).id)
         f.clock.advance(minutes: Self.week)
         try goals.update(id, draft(minutes: 360))
-        #expect(try goals.plan(goalId: id, week: "2026-12-21").minutes == 600)
-        #expect(try goals.plan(goalId: id, week: "2026-12-28").minutes == 360)
-        #expect(try goals.plan(goalId: id, week: "2027-02-01").minutes == 360)
+        #expect(try goals.plannedMinutes(goalId: id, week: "2026-12-21") == 600)
+        #expect(try goals.plannedMinutes(goalId: id, week: "2026-12-28") == 360)
+        #expect(try goals.plannedMinutes(goalId: id, week: "2027-02-01") == 360)
     }
 
     @Test func P2_changingTwiceInAWeekKeepsTheLastChange() throws {
@@ -34,13 +33,13 @@ import Testing
         let id = try #require(try goals.create(draft(minutes: 600)).id)
         try goals.update(id, draft(minutes: 360))
         try goals.update(id, draft(minutes: 480))
-        #expect(try goals.plan(goalId: id, week: "2026-12-21").minutes == 480)
+        #expect(try goals.plannedMinutes(goalId: id, week: "2026-12-21") == 480)
     }
 
     @Test func thereIsNoPlanBeforeTheGoalExisted() throws {
         let f = try Fixture(), goals = store(f)
         let id = try #require(try goals.create(draft()).id)
-        #expect(try goals.plan(goalId: id, week: "2026-12-14").minutes == 0)
+        #expect(try goals.plannedMinutes(goalId: id, week: "2026-12-14") == 0)
     }
 
     @Test(arguments: [
@@ -134,20 +133,19 @@ import Testing
         #expect(saved.goal.outcome == "Ship an app")
         #expect(saved.goal.dueDay == "2027-01-31")
         #expect(saved.goal.color == .blue)
-        #expect(saved.weekPlan.minutes == 600)
+        #expect(saved.weekPlanMinutes == 600)
         #expect(try goals.summaries().count == 2)
     }
 
     @Test func editingChangesEveryDetail() throws {
         let f = try Fixture(), goals = store(f)
         try goals.update(
-            f.goalId, GoalDraft(name: "New", outcome: "", dueDay: nil, color: .purple,
-                plan: WeekPlan(minutes: 90, days: .all)))
+            f.goalId, GoalDraft(name: "New", outcome: "", dueDay: nil, color: .purple, weeklyMinutes: 90))
         let saved = try #require(try goals.summaries().first)
         #expect(saved.goal.name == "New")
         #expect(saved.goal.dueDay == nil)
         #expect(saved.goal.color == .purple)
-        #expect(saved.weekPlan.minutes == 90)
+        #expect(saved.weekPlanMinutes == 90)
     }
 
     @Test func invalidDetailsAreRefusedAndNothingIsSaved() throws {
@@ -171,77 +169,17 @@ import Testing
     }
 
     @Test(arguments: [
-        ("2", 840, 600), ("1.5", 630, 450), ("1,5", 630, 450), (" 0 ", 0, 0), ("24", 10080, 7200),
-        ("", nil, nil), ("abc", nil, nil), ("-1", nil, nil), ("24.5", nil, nil), ("nan", nil, nil),
-    ] as [(String, Int?, Int?)])
-    func hoursPerDayBecomeAPlanForTheChosenDays(text: String, seven: Int?, five: Int?) {
-        #expect(DailyHours.plan(from: text, days: .all)?.minutes == seven)
-        #expect(DailyHours.plan(from: text, days: .workdays)?.minutes == five)
+        ("10", 600), ("7.5", 450), ("7,5", 450), (" 0 ", 0), ("168", 10080),
+        ("", nil), ("abc", nil), ("-1", nil), ("169", nil), ("nan", nil),
+    ] as [(String, Int?)])
+    func hoursAreReadFromText(text: String, minutes: Int?) {
+        #expect(WeeklyHours.minutes(from: text) == minutes)
     }
 
-    @Test func hoursPerDayAreWrittenWithoutExtraDigits() {
-        #expect(DailyHours.text(WeekPlan(minutes: 840, days: .all)) == "2")
-        #expect(DailyHours.text(WeekPlan(minutes: 600, days: .workdays)) == "2")
-        #expect(DailyHours.text(WeekPlan(minutes: 600, days: .all)) == "1.43")
-    }
-
-    @Test(arguments: [Weekdays.all, .workdays, [.monday, .wednesday, .friday], .sunday])
-    func savingWithoutTouchingTheHoursKeepsThePlanExactly(days: Weekdays) {
-        // 10 h a week doesn't divide evenly into seven days.
-        for minutes in [0, 5, 600, 601, 1000, 1440] {
-            let plan = WeekPlan(minutes: minutes, days: days)
-            #expect(DailyHours.plan(from: DailyHours.text(plan), days: days, current: plan) == plan)
-        }
-    }
-
-    @Test func changingOnlyTheDaysKeepsTheHoursPerDay() {
-        let plan = WeekPlan(minutes: 840, days: .all)
-        #expect(DailyHours.plan(from: "2", days: .workdays, current: plan) == WeekPlan(minutes: 600, days: .workdays))
-    }
-
-    @Test func theDaysAreSavedAndApplyFromThisWeekOn() throws {
-        let f = try Fixture(), goals = store(f)
-        let id = try #require(try goals.create(draft(minutes: 600)).id)
-        #expect(try goals.summaries().last?.weekPlan == WeekPlan(minutes: 600, days: .all))
-        f.clock.advance(minutes: Self.week)
-        // The same minutes on other days is still a change.
-        var changed = draft(minutes: 600)
-        changed.plan.days = .workdays
-        try goals.update(id, changed)
-        #expect(try goals.summaries().last?.weekPlan == WeekPlan(minutes: 600, days: .workdays))
-        #expect(try goals.plan(goalId: id, week: "2026-12-21") == WeekPlan(minutes: 600, days: .all))
-        #expect(try goals.plan(goalId: id, week: "2026-12-28") == WeekPlan(minutes: 600, days: .workdays))
-    }
-
-    @Test func anyDaysCanBeChosen() throws {
-        let f = try Fixture(), goals = store(f)
-        var chosen = draft(minutes: 360)
-        chosen.plan.days = [.monday, .wednesday, .saturday]
-        try goals.create(chosen)
-        #expect(try goals.summaries().last?.weekPlan.days == [.monday, .wednesday, .saturday])
-        #expect(DailyHours.plan(from: "2", days: chosen.plan.days)?.minutes == 360)
-    }
-
-    @Test func atLeastOneDayIsNeeded() throws {
-        let f = try Fixture(), goals = store(f)
-        var none = draft(minutes: 0)
-        none.plan.days = []
-        #expect(throws: GoalError.daysMissing) { try goals.create(none) }
-        #expect(DailyHours.plan(from: "2", days: []) == nil)
-        #expect(try goals.summaries().count == 1)
-    }
-
-    @Test func theDaysAreListedFromMonday() {
-        #expect(Weekdays.each == [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday])
-        #expect(Weekdays.all.count == 7 && Weekdays.workdays.count == 5)
-        #expect(!Weekdays.workdays.contains(.saturday) && !Weekdays.workdays.contains(.sunday))
-    }
-
-    @Test func aPlanMustFitInItsDays() throws {
-        let f = try Fixture(), goals = store(f)
-        var tooLong = draft(minutes: 7201)
-        tooLong.plan.days = .workdays
-        #expect(throws: GoalError.hoursOutOfRange) { try goals.create(tooLong) }
+    @Test func hoursAreWrittenWithoutExtraDigits() {
+        #expect(WeeklyHours.text(600) == "10")
+        #expect(WeeklyHours.text(450) == "7.5")
+        #expect([0, 5, 20, 125, 599].allSatisfy { WeeklyHours.minutes(from: WeeklyHours.text($0)) == $0 })
     }
 
     // MARK: Time this week

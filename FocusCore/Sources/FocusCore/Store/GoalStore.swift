@@ -4,7 +4,6 @@ import GRDB
 public enum GoalError: Error, Equatable {
     case nameMissing
     case hoursOutOfRange
-    case daysMissing
     case notFound
     case sessionActive
     case titleMissing
@@ -17,14 +16,14 @@ public struct GoalDraft: Equatable, Sendable {
     public var outcome: String
     public var dueDay: String?
     public var color: GoalColor
-    public var plan: WeekPlan
+    public var weeklyMinutes: Int
 
-    public init(name: String, outcome: String, dueDay: String?, color: GoalColor, plan: WeekPlan) {
+    public init(name: String, outcome: String, dueDay: String?, color: GoalColor, weeklyMinutes: Int) {
         self.name = name
         self.outcome = outcome
         self.dueDay = dueDay
         self.color = color
-        self.plan = plan
+        self.weeklyMinutes = weeklyMinutes
     }
 }
 
@@ -34,7 +33,7 @@ public struct GoalSummary: Equatable, Sendable, Identifiable {
     public let milestones: [Milestone]
     /// Time spent since Monday, including a running session.
     public let weekSeconds: Int64
-    public let weekPlan: WeekPlan
+    public let weekPlanMinutes: Int
     public var id: Int64 { goal.id! }
 }
 
@@ -67,15 +66,15 @@ public final class GoalStore: Sendable {
                     weekSeconds: try TimeLog.stretches(
                         db, goalId: goal.id!, from: week.start.unixSeconds, to: week.end.unixSeconds, at: date
                     ).reduce(0) { $0 + $1.upperBound - $1.lowerBound },
-                    weekPlan: try Self.plan(
+                    weekPlanMinutes: try Self.plannedMinutes(
                         db, goalId: goal.id!, week: LocalDay.string(for: week.start, in: zone)))
             }
         }
     }
 
     /// The plan for the week starting on the given Monday.
-    public func plan(goalId: Int64, week: String) throws -> WeekPlan {
-        try writer.read { try Self.plan($0, goalId: goalId, week: week) }
+    public func plannedMinutes(goalId: Int64, week: String) throws -> Int {
+        try writer.read { try Self.plannedMinutes($0, goalId: goalId, week: week) }
     }
 
     // MARK: - Goals
@@ -89,7 +88,7 @@ public final class GoalStore: Sendable {
                 name: draft.name, outcome: draft.outcome, dueDay: draft.dueDay, color: draft.color,
                 sortOrder: last + 1, createdAt: now().unixSeconds)
             try goal.insert(db)
-            try setPlan(db, goalId: goal.id!, draft.plan)
+            try setPlan(db, goalId: goal.id!, minutes: draft.weeklyMinutes)
             return goal
         }
     }
@@ -104,7 +103,7 @@ public final class GoalStore: Sendable {
             goal.dueDay = draft.dueDay
             goal.color = draft.color
             try goal.update(db)
-            try setPlan(db, goalId: id, draft.plan)
+            try setPlan(db, goalId: id, minutes: draft.weeklyMinutes)
         }
     }
 
@@ -180,8 +179,7 @@ public final class GoalStore: Sendable {
         draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         draft.outcome = draft.outcome.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !draft.name.isEmpty else { throw GoalError.nameMissing }
-        guard !draft.plan.days.isEmpty else { throw GoalError.daysMissing }
-        guard (0...draft.plan.days.count * 24 * 60).contains(draft.plan.minutes) else { throw GoalError.hoursOutOfRange }
+        guard WeeklyHours.allowed.contains(draft.weeklyMinutes) else { throw GoalError.hoursOutOfRange }
         return draft
     }
 
@@ -196,24 +194,22 @@ public final class GoalStore: Sendable {
         return goal
     }
 
-    private func setPlan(_ db: Database, goalId: Int64, _ plan: WeekPlan) throws {
+    private func setPlan(_ db: Database, goalId: Int64, minutes: Int) throws {
         let week = LocalDay.monday(of: now(), in: timeZone())
-        guard try Self.plan(db, goalId: goalId, week: week) != plan else { return }
+        guard try Self.plannedMinutes(db, goalId: goalId, week: week) != minutes else { return }
         try db.execute(
             sql: """
-                INSERT INTO weekly_plan (goal_id, from_week, minutes, weekdays) VALUES (?, ?, ?, ?)
-                ON CONFLICT (goal_id, from_week) DO UPDATE SET minutes = excluded.minutes, weekdays = excluded.weekdays
-                """, arguments: [goalId, week, plan.minutes, plan.days.rawValue])
+                INSERT INTO weekly_plan (goal_id, from_week, minutes) VALUES (?, ?, ?)
+                ON CONFLICT (goal_id, from_week) DO UPDATE SET minutes = excluded.minutes
+                """, arguments: [goalId, week, minutes])
     }
 
-    static func plan(_ db: Database, goalId: Int64, week: String) throws -> WeekPlan {
-        let row = try Row.fetchOne(
+    static func plannedMinutes(_ db: Database, goalId: Int64, week: String) throws -> Int {
+        try Int.fetchOne(
             db,
             sql: """
-                SELECT minutes, weekdays FROM weekly_plan WHERE goal_id = ? AND from_week <= ?
+                SELECT minutes FROM weekly_plan WHERE goal_id = ? AND from_week <= ?
                 ORDER BY from_week DESC LIMIT 1
-                """, arguments: [goalId, week])
-        guard let row else { return WeekPlan(minutes: 0, days: .all) }
-        return WeekPlan(minutes: row["minutes"], days: Weekdays(rawValue: row["weekdays"]))
+                """, arguments: [goalId, week]) ?? 0
     }
 }

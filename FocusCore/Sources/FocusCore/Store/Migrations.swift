@@ -7,7 +7,7 @@ extension FocusDatabase {
         migrator.registerMigration("v1") { db in
             try db.execute(sql: schemaV1)
         }
-        // Which days a plan is for, as in Weekdays. Plans from before this counted every day.
+        // No longer used: v1.2.0 planned goals for chosen weekdays. It has run on real data, so it stays.
         migrator.registerMigration("v2") { db in
             try db.execute(
                 sql: """

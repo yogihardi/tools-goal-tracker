@@ -99,34 +99,6 @@ struct LabeledField<Content: View>: View {
     }
 }
 
-/// One of a few choices in a row.
-struct ChoiceButton: View {
-    let title: String
-    let isChosen: Bool
-    let action: () -> Void
-
-    init(_ title: String, isChosen: Bool, action: @escaping () -> Void) {
-        self.title = title
-        self.isChosen = isChosen
-        self.action = action
-    }
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.barlow(15, .medium))
-                .fixedSize()
-                .padding(.horizontal, 10)
-                .frame(minHeight: 44)
-                .foregroundStyle(isChosen ? .white : Palette.ink)
-                .background(isChosen ? Palette.ink : Palette.sidebar, in: RoundedRectangle(cornerRadius: 10))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
-    }
-}
-
 struct LengthPicker: View {
     @Binding var minutes: Int
 
@@ -136,7 +108,20 @@ struct LengthPicker: View {
     var body: some View {
         HStack(spacing: 6) {
             ForEach(options, id: \.self) { option in
-                ChoiceButton(TimeText.duration(Int64(option) * 60), isChosen: option == minutes) { minutes = option }
+                Button { minutes = option } label: {
+                    Text(TimeText.duration(Int64(option) * 60))
+                        .font(.barlow(15, .medium))
+                        .fixedSize()
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 44)
+                        .foregroundStyle(option == minutes ? .white : Palette.ink)
+                        .background(
+                            option == minutes ? Palette.ink : Palette.sidebar,
+                            in: RoundedRectangle(cornerRadius: 10))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(option == minutes ? .isSelected : [])
             }
         }
     }

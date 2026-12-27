@@ -116,14 +116,12 @@ public final class ReportStore: Sendable {
             }
         }
         return try groups.filter { group in last.map { group.days[0].day <= $0 } ?? true }.map { group in
-            let plan = try GoalStore.plan(db, goalId: goalId, week: group.monday)
+            let plan = try GoalStore.plannedMinutes(db, goalId: goalId, week: group.monday)
             let count = group.days.count
-            // Only the month's first week can start late, and only its last can end early.
-            let first = group.days[0].day == group.monday ? 0 : 7 - count
             return Report.Week(
                 firstDay: group.days[0].day, lastDay: group.days[count - 1].day,
                 seconds: group.days.reduce(0) { $0 + $1.seconds },
-                plannedMinutes: plan.minutes(in: first..<first + count))
+                plannedMinutes: count == 7 ? plan : Int((Double(plan * count) / 7 / 5).rounded()) * 5)
         }
     }
 }

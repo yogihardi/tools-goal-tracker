@@ -11,8 +11,7 @@ import Testing
         let database: FocusDatabase
         let goalId: Int64
 
-        init(
-            plan: [(week: String, minutes: Int)] = [("2026-11-30", 600)], days: Weekdays = .all, created: String = "2026-01-01T08:00:00Z") throws {
+        init(plan: [(week: String, minutes: Int)] = [("2026-11-30", 600)], created: String = "2026-01-01T08:00:00Z") throws {
             database = try .inMemory()
             goalId = try database.writer.write { db in
                 var goal = Goal(
@@ -20,8 +19,8 @@ import Testing
                 try goal.insert(db)
                 for (week, minutes) in plan {
                     try db.execute(
-                        sql: "INSERT INTO weekly_plan (goal_id, from_week, minutes, weekdays) VALUES (?, ?, ?, ?)",
-                        arguments: [goal.id, week, minutes, days.rawValue])
+                        sql: "INSERT INTO weekly_plan (goal_id, from_week, minutes) VALUES (?, ?, ?)",
+                        arguments: [goal.id, week, minutes])
                 }
                 return goal.id!
             }
@@ -118,18 +117,6 @@ import Testing
         #expect(report.weeks.map(\.plannedMinutes) == [8 * 60 + 35, 600, 600, 600, 345])
         #expect(report.plannedMinutes == 515 + 1800 + 345)
         #expect(report.plannedThrough == "2026-12-31")
-    }
-
-    @Test func aCutWeekCountsOnlyThePlannedDaysInIt() throws {
-        // 1 to 6 December has four weekdays, and 28 to 31 December has four.
-        let december = try World(days: .workdays).report("2026-12", now: "2027-01-10T12:00:00Z")
-        #expect(december.weeks.map(\.plannedMinutes) == [480, 600, 600, 600, 480])
-        // November 2026 starts on a Sunday and ends on a Monday.
-        let november = try World(plan: [("2026-10-05", 600)], days: .workdays).report("2026-11", now: "2027-01-10T12:00:00Z")
-        #expect(november.weeks.map(\.plannedMinutes) == [0, 600, 600, 600, 600, 120])
-        // Mondays and Sundays only: December's first week has just the Sunday, and its last just the Monday.
-        let ends = try World(days: [.monday, .sunday]).report("2026-12", now: "2027-01-10T12:00:00Z")
-        #expect(ends.weeks.map(\.plannedMinutes) == [300, 600, 600, 600, 300])
     }
 
     @Test func thisMonthsPlanStopsAtTheEndOfTheCurrentWeek() throws {

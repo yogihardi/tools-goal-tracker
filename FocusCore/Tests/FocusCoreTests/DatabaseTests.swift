@@ -32,25 +32,29 @@ import Testing
         }
     }
 
-    @Test func aDatabaseFromTheFirstVersionKeepsItsPlansForEveryDay() throws {
+    @Test(arguments: [
+        ("v1", "INSERT INTO weekly_plan VALUES (1, '2026-12-21', 600)"),
+        // v1.2.0 saved the chosen weekdays too, here Monday to Friday. The hours for the week still apply.
+        ("v2", "INSERT INTO weekly_plan VALUES (1, '2026-12-21', 600, 31)"),
+    ])
+    func aDatabaseFromAnEarlierVersionKeepsItsWeeklyHours(version: String, plan: String) throws {
         try withTemporaryDatabase { url in
             try FileManager.default.createDirectory(
                 at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             do {
                 let old = try DatabaseQueue(path: url.path(percentEncoded: false))
-                try FocusDatabase.migrator.migrate(old, upTo: "v1")
+                try FocusDatabase.migrator.migrate(old, upTo: version)
                 try old.write {
                     try $0.execute(
-                        sql: """
-                            INSERT INTO goal (id, name, color, sort_order, created_at) VALUES (1, 'Old', 'blue', 0, 0);
-                            INSERT INTO weekly_plan VALUES (1, '2026-12-21', 600);
-                            """)
+                        sql: "INSERT INTO goal (id, name, color, sort_order, created_at) VALUES (1, 'Old', 'blue', 0, 0)")
+                    try $0.execute(sql: plan)
                 }
             }
             let goals = GoalStore(
                 database: try .open(at: url), now: TestClock().read, timeZone: { TimeZone(identifier: "UTC")! })
-            #expect(try goals.summaries().map(\.goal.name) == ["Old"])
-            #expect(try goals.summaries().first?.weekPlan == WeekPlan(minutes: 600, days: .all))
+            #expect(try goals.summaries().first?.weekPlanMinutes == 600)
+            try goals.update(1, GoalDraft(name: "Old", outcome: "", dueDay: nil, color: .blue, weeklyMinutes: 450))
+            #expect(try goals.summaries().first?.weekPlanMinutes == 450)
         }
     }
 

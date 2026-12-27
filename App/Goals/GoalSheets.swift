@@ -5,29 +5,24 @@ import SwiftUI
 struct GoalEditor: View {
     let model: GoalsModel
     let goal: Goal?
-    /// The plan being edited.
-    private let currentPlan: WeekPlan?
     @State private var name: String
     @State private var outcome: String
     @State private var hasDueDate: Bool
     @State private var due: Date
     @State private var color: GoalColor
     @State private var hours: String
-    @State private var days: Weekdays
     @Environment(\.dismiss) private var dismiss
 
     init(model: GoalsModel, summary: GoalSummary?) {
         self.model = model
         goal = summary?.goal
-        currentPlan = summary?.weekPlan
         let dueDate = summary?.goal.dueDay.flatMap { LocalDay.date(from: $0, in: .current) }
         _name = State(initialValue: summary?.goal.name ?? "")
         _outcome = State(initialValue: summary?.goal.outcome ?? "")
         _hasDueDate = State(initialValue: dueDate != nil)
         _due = State(initialValue: dueDate ?? Date())
         _color = State(initialValue: summary?.goal.color ?? .orange)
-        _hours = State(initialValue: summary.map { DailyHours.text($0.weekPlan) } ?? "")
-        _days = State(initialValue: summary?.weekPlan.days ?? .all)
+        _hours = State(initialValue: summary.map { WeeklyHours.text($0.weekPlanMinutes) } ?? "")
     }
 
     var body: some View {
@@ -40,9 +35,9 @@ struct GoalEditor: View {
                 InputField("How will you know it's done? (optional)", label: "Outcome", text: $outcome)
              }
             HStack(alignment: .top, spacing: 24) {
-                LabeledField("Hours per day") {
-                    InputField("For example 1.5", label: "Hours per day", text: $hours).frame(width: 170)
-                }
+                LabeledField("Hours per week") {
+                    InputField("For example 7.5", label: "Hours per week", text: $hours).frame(width: 170)
+                 }
                 LabeledField("Due date") {
                     HStack(spacing: 12) {
                         Toggle("Has a due date", isOn: $hasDueDate).font(.barlow(16))
@@ -54,22 +49,11 @@ struct GoalEditor: View {
                     .frame(height: 44)
                 }
             }
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 16) {
-                    ForEach(Array(Weekdays.each.enumerated()), id: \.offset) { index, day in
-                        Toggle(Self.dayNames[index], isOn: isPlanned(day))
-                            .toggleStyle(.checkbox)
-                            .font(.barlow(16))
-                            .frame(minHeight: 44)
-                    }
-                }
-                Text(planText).font(.barlow(14)).foregroundStyle(Palette.quietInk)
-            }
             LabeledField("Colour") {
                 HStack(spacing: 8) { ForEach(GoalColor.allCases, id: \.self, content: swatch) }
             }
             if goal != nil {
-                Text("A change to the hours or days applies from this week on. Earlier weeks keep their plan.")
+                Text("A change to the hours applies from this week on. Earlier weeks keep their plan.")
                     .font(.barlow(14)).foregroundStyle(Palette.quietInk)
             }
             if let error = model.errorText { Text(error).font(.barlow(15, .medium)) }
@@ -94,36 +78,15 @@ struct GoalEditor: View {
         .accessibilityAddTraits(option == color ? .isSelected : [])
     }
 
-    private var plan: WeekPlan? { DailyHours.plan(from: hours, days: days, current: currentPlan) }
-
-    /// "Mon" to "Sun", in the Mac's language.
-    private static let dayNames: [String] = {
-        let fromSunday = Calendar.current.shortStandaloneWeekdaySymbols
-        return Array(fromSunday[1...]) + [fromSunday[0]]
-    }()
-
-    private func isPlanned(_ day: Weekdays) -> Binding<Bool> {
-        Binding(
-            get: { days.contains(day) },
-            set: { if $0 { days.insert(day) } else { days.remove(day) } })
-    }
-
-    private var planText: String {
-        if days.isEmpty { return "Choose at least one day." }
-        let count = days.count == 1 ? "1 day" : "\(days.count) days"
-        guard let plan else { return "\(count) a week" }
-        return "\(TimeText.duration(Int64(plan.minutes) * 60)) a week over \(count)"
-    }
-
-    /// Nil until there is a name, a valid number of hours and at least one day.
+    /// Nil until there is a name and a valid number of hours.
     private var draft: GoalDraft? {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            let plan
+            let minutes = WeeklyHours.minutes(from: hours)
         else { return nil }
         return GoalDraft(
             name: name, outcome: outcome,
             dueDay: hasDueDate ? LocalDay.string(for: due, in: .current) : nil,
-            color: color, plan: plan)
+            color: color, weeklyMinutes: minutes)
     }
 
     private func save() {

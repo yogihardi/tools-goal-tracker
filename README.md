@@ -8,7 +8,7 @@ All data stays on your Mac. There are no accounts, sync, analytics or network ca
 
 - **Widget:** floats over other windows, in the middle of any screen edge. Hover to open it, then pause, add 15 minutes or finish. When time runs out it asks how the session went, without interrupting your typing.
 - **Today:** planned blocks next to what you actually did, daily habits and a note for the day.
-- **Goals:** an outcome, an optional due date, hours per day on the weekdays you choose, and milestones.
+- **Goals:** an outcome, an optional due date, hours per week and milestones.
 - **Reports:** one per goal per month, with time against plan, a daily chart, how sessions ended, milestones and recent notes.
 - **Settings:** open at login, the widget's display and position, whether it shows over full-screen apps, and the app's version.
 

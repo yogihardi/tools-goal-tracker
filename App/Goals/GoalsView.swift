@@ -28,7 +28,7 @@ struct GoalsView: View {
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("A goal is something you want to finish, with the hours a day you'll give it.")
+                        Text("A goal is something you want to finish, with the hours a week you'll give it.")
                             .font(.barlow(17)).foregroundStyle(Palette.quietInk)
                         MainButton("Add your first goal") { model.sheet = .new }
                     }
@@ -92,7 +92,7 @@ private struct GoalCard: View {
                 actions
             }
             VStack(alignment: .leading, spacing: 8) {
-                PlanBar(color: goal.color, seconds: summary.weekSeconds, plannedMinutes: summary.weekPlan.minutes)
+                PlanBar(color: goal.color, seconds: summary.weekSeconds, plannedMinutes: summary.weekPlanMinutes)
                 Text(weekText).font(.barlow(16, .medium))
             }
             if isLarge {
@@ -147,8 +147,8 @@ private struct GoalCard: View {
 
     private var weekText: String {
         let spent = TimeText.duration(summary.weekSeconds)
-        guard summary.weekPlan.minutes > 0 else { return "\(spent) this week, no weekly plan" }
-        return "\(spent) of \(TimeText.duration(Int64(summary.weekPlan.minutes) * 60)) this week"
+        guard summary.weekPlanMinutes > 0 else { return "\(spent) this week, no weekly plan" }
+        return "\(spent) of \(TimeText.duration(Int64(summary.weekPlanMinutes) * 60)) this week"
     }
 
     private var milestoneText: String {
