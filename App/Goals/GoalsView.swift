@@ -39,6 +39,7 @@ struct GoalsView: View {
         }
         // A running session adds to this week's time.
         .onChange(of: focus.now) { model.refresh() }
+        .onAppear { model.refresh() }
         .sheet(item: $model.sheet) { sheet in
             switch sheet {
             case .new: GoalEditor(model: model, summary: nil)
@@ -228,18 +229,11 @@ private struct MilestoneRow: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(milestone.title)
                 .accessibilityValue(isTicked ? "Reached" : "Not reached")
-                Menu {
+                MoreMenu("Rename or delete \(milestone.title)") {
                     Button("Rename") { draft = milestone.title }
                     Button(isTicked ? "Delete (untick it first)" : "Delete") { model.delete(milestone) }
                         .disabled(isTicked)
-                } label: {
-                    Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
-                .menuStyle(.button)
-                .buttonStyle(.plain)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .accessibilityLabel("Rename or delete \(milestone.title)")
             }
         }
         .padding(.vertical, draft == nil ? 0 : 4)
@@ -253,25 +247,5 @@ private struct MilestoneRow: View {
 
     private func rename() {
         if let draft, model.rename(milestone, to: draft) { self.draft = nil }
-    }
-}
-
-struct InputField: View {
-    let title: String
-    @Binding var text: String
-
-    init(_ title: String, text: Binding<String>) {
-        self.title = title
-        _text = text
-    }
-
-    var body: some View {
-        TextField(title, text: $text, prompt: Text(title).foregroundStyle(Palette.quietInk))
-            .textFieldStyle(.plain)
-            .font(.barlow(16))
-            .padding(.horizontal, 12)
-            .frame(height: 44)
-            .background(.white, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.line))
     }
 }

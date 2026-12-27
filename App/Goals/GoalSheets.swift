@@ -94,81 +94,21 @@ struct StartSession: View {
     let focus: FocusModel
     let goal: Goal
     @State private var title = ""
-    @State private var minutes: Int64 = 60
+    @State private var minutes = 60
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         SheetLayout(title: "Start a session", action: "Start", canSave: focus.snapshot == nil, save: start) {
             LabeledField("Title") { InputField(goal.name, text: $title) }
             LabeledField("Length") {
-                HStack(spacing: 6) {
-                    ForEach([15, 25, 45, 60, 90, 120, 180] as [Int64], id: \.self) { option in
-                        Button { minutes = option } label: {
-                            Text(TimeText.duration(option * 60))
-                                .font(.barlow(15, .medium))
-                                .fixedSize()
-                                .padding(.horizontal, 10)
-                                .frame(minHeight: 44)
-                                .foregroundStyle(option == minutes ? .white : Palette.ink)
-                                .background(
-                                    option == minutes ? Palette.ink : Palette.sidebar,
-                                    in: RoundedRectangle(cornerRadius: 10))
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(option == minutes ? .isSelected : [])
-                    }
-                }
+                LengthPicker(minutes: $minutes)
             }
             if let error = focus.errorText { Text(error).font(.barlow(15, .medium)) }
         }
     }
 
     private func start() {
-        focus.start(goal, title: title, minutes: minutes)
+        focus.start(goal, title: title, minutes: Int64(minutes))
         if focus.errorText == nil { dismiss() }
-    }
-}
-
-private struct SheetLayout<Content: View>: View {
-    let title: String
-    let action: String
-    let canSave: Bool
-    let save: () -> Void
-    @ViewBuilder let content: Content
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text(title).font(.barlow(26, .semibold)).accessibilityAddTraits(.isHeader)
-            content
-            HStack(spacing: 10) {
-                Spacer()
-                MainButton("Cancel", isQuiet: true) { dismiss() }.keyboardShortcut(.cancelAction)
-                MainButton(action, action: save).keyboardShortcut(.defaultAction).disabled(!canSave)
-            }
-        }
-        .padding(28)
-        .frame(width: 580)
-        .background(.white)
-        .foregroundStyle(Palette.ink)
-        .environment(\.colorScheme, .light)
-    }
-}
-
-private struct LabeledField<Content: View>: View {
-    let label: String
-    @ViewBuilder let content: Content
-
-    init(_ label: String, @ViewBuilder content: () -> Content) {
-        self.label = label
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.barlow(15, .semibold)).accessibilityHidden(true)
-            content
-        }
     }
 }

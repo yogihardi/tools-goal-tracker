@@ -25,8 +25,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let model = FocusModel(database: database)
         let widget = WidgetController(model: model)
         widget.show()
-        let mainWindow = MainWindowController(goals: GoalsModel(database: database, focus: model), focus: model)
+        let mainWindow = MainWindowController(
+            today: DayModel(database: database, focus: model), goals: GoalsModel(database: database, focus: model),
+            focus: model)
         model.onAddGoal = { [weak mainWindow] in mainWindow?.showNewGoal() }
+        model.onOpenToday = { [weak mainWindow] in mainWindow?.showToday() }
         self.model = model
         self.widget = widget
         self.mainWindow = mainWindow
@@ -44,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        mainWindow?.saveNote()
         model?.pauseForInterruption()
     }
 

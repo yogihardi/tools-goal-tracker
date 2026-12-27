@@ -34,6 +34,28 @@ public enum LocalDay {
         try? Date(day, strategy: Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day())
     }
 
+    /// The stored day that many days later, or earlier if negative.
+    public static func adding(_ days: Int, to day: String) -> String {
+        guard let date = date(from: day, in: .gmt) else { return day }
+        return string(for: date.addingTimeInterval(TimeInterval(days) * 86400), in: .gmt)
+    }
+
+    /// Midnight to midnight. 23 or 25 hours long when the clocks change.
+    static func interval(of day: String, in timeZone: TimeZone) -> DateInterval? {
+        guard let start = date(from: day, in: timeZone),
+            let end = date(from: adding(1, to: day), in: timeZone)
+        else { return nil }
+        return DateInterval(start: start, end: end)
+    }
+
+    /// Minutes since midnight as a clock shows them.
+    public static func minute(of date: Date, in timeZone: TimeZone) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return parts.hour! * 60 + parts.minute!
+    }
+
     /// The Monday of the week the date falls in, as `YYYY-MM-DD`.
     public static func monday(of date: Date, in timeZone: TimeZone) -> String {
         string(for: week(of: date, in: timeZone).start, in: timeZone)

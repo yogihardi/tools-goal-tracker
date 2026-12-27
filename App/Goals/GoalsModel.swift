@@ -20,8 +20,11 @@ enum GoalsSheet: Identifiable {
 @Observable
 final class GoalsModel {
     private(set) var summaries: [GoalSummary] = []
-    private(set) var errorText: String?
-    var sheet: GoalsSheet? { didSet { errorText = nil } }
+    var errorText: String? { actionError ?? readError }
+    private var actionError: String?
+    /// Goes away by itself once reading works again.
+    private var readError: String?
+    var sheet: GoalsSheet? { didSet { actionError = nil } }
 
     private let store: GoalStore
     private let focus: FocusModel
@@ -36,7 +39,8 @@ final class GoalsModel {
         do {
             let latest = try store.summaries()
             if latest != summaries { summaries = latest }
-        } catch { show(error) }
+            readError = nil
+        } catch { readError = text(for: error) }
     }
 
     // MARK: - Actions. Each returns whether it was saved.
@@ -80,25 +84,24 @@ final class GoalsModel {
     private func perform(_ action: () throws -> Void) -> Bool {
         do {
             try action()
-            errorText = nil
+            actionError = nil
             refresh()
-            focus.goalsChanged()
+            focus.planChanged()
             return true
         } catch {
-            show(error)
+            actionError = text(for: error)
             return false
         }
     }
 
-    private func show(_ error: any Error) {
-        errorText =
-            switch error as? GoalError {
-            case .nameMissing: "Give the goal a name."
-            case .hoursOutOfRange: "Hours per week must be between 0 and 168."
-            case .titleMissing: "Give the milestone a title."
-            case .sessionActive: "This goal has a session in progress. Finish it, then archive the goal."
-            case .milestoneTicked: "Untick the milestone before deleting it."
-            case .notFound, nil: "That couldn't be saved or read. \(error.localizedDescription)"
-            }
+    private func text(for error: any Error) -> String {
+        switch error as? GoalError {
+        case .nameMissing: "Give the goal a name."
+        case .hoursOutOfRange: "Hours per week must be between 0 and 168."
+        case .titleMissing: "Give the milestone a title."
+        case .sessionActive: "This goal has a session in progress. Finish it, then archive the goal."
+        case .milestoneTicked: "Untick the milestone before deleting it."
+        case .notFound, nil: "That couldn't be saved or read. \(error.localizedDescription)"
+        }
     }
 }

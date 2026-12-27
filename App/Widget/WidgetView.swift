@@ -155,6 +155,14 @@ private struct OpenSession: View {
                     WidgetButton("Add 15 min", action: model.addTime)
                 }
                 WidgetButton("Finish session", fill: goal.color.onDark, action: model.finish)
+                Button { model.onOpenToday?() } label: {
+                    Text("Open Today")
+                        .font(.barlow(15, .medium))
+                        .foregroundStyle(Palette.widgetQuietText)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -217,7 +225,7 @@ private struct WhatsNext: View {
                 WidgetRow(
                     title: next.block.title, detail: next.goal.name,
                     trailing: TimeText.duration(Int64(next.block.minutes) * 60)
-                ) { model.start(next) }
+                ) { model.start(blockId: next.id) }
             }
         } else if let picked = pickedGoal {
             rows(model.goals) { goal in
