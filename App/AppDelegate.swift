@@ -89,6 +89,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("Test: Move Widget to Next Display", #selector(moveToNextDisplay), to: menu)
         menu.addItem(.separator())
         #endif
+        if let version = Bundle.main.object(forInfoDictionaryKey: "FocusVersion") as? String {
+            // No action, so it shows as plain grey text.
+            menu.addItem(withTitle: "Version: \(version)", action: nil, keyEquivalent: "")
+        }
         menu.addItem(
             withTitle: "Quit Focus", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
