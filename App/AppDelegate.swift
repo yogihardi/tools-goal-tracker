@@ -8,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var model: FocusModel?
     private var widget: WidgetController?
     private var mainWindow: MainWindowController?
+    private let settings = AppSettings()
+    private lazy var settingsWindow = SettingsWindowController(settings: settings)
 
     static func main() {
         let app = NSApplication.shared
@@ -23,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let database = openDatabase() else { return NSApp.terminate(nil) }
 
         let model = FocusModel(database: database)
-        let widget = WidgetController(model: model)
+        let widget = WidgetController(model: model, settings: settings)
         widget.show()
         let mainWindow = MainWindowController(
             today: DayModel(database: database, focus: model), goals: GoalsModel(database: database, focus: model),
@@ -33,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         self.model = model
         self.widget = widget
         self.mainWindow = mainWindow
-        NSApp.mainMenu = MainMenu.make()
+        NSApp.mainMenu = MainMenu.make(settings: #selector(openSettings))
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Focus")
@@ -95,6 +97,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             add("\(status == .paused ? "Resume" : "Pause")", #selector(togglePause), to: menu)
             menu.addItem(.separator())
         }
+        add("Settings\u{2026}", #selector(openSettings), to: menu)
+        menu.addItem(.separator())
         #if DEBUG
         add("Test: Add Sample Goals and Blocks", #selector(addSampleData), to: menu)
         add("Test: Move Widget to Next Display", #selector(moveToNextDisplay), to: menu)
@@ -112,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
     }
 
+    @objc private func openSettings() { settingsWindow.show() }
     @objc private func openMainWindow() { mainWindow?.show() }
     @objc private func togglePause() { model?.togglePause() }
 

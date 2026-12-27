@@ -130,24 +130,14 @@ private struct GoalCard: View {
     }
 
     private var actions: some View {
-        Menu {
+        MoreMenu("Edit, move or archive \(goal.name)") {
             Button("Edit goal") { model.sheet = .edit(summary) }
             Divider()
             Button("Move up") { model.move(summary, by: -1) }.disabled(model.summaries.first?.id == summary.id)
             Button("Move down") { model.move(summary, by: 1) }.disabled(model.summaries.last?.id == summary.id)
             Divider()
             Button("Archive goal") { onArchive() }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 17, weight: .semibold))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .accessibilityLabel("Edit, move or archive \(goal.name)")
     }
 
     private var due: String? {
@@ -181,6 +171,7 @@ private struct MilestoneList: View {
             HStack(spacing: 8) {
                 InputField("Add a milestone", text: $newTitle).onSubmit(add)
                 MainButton("Add", isQuiet: true, action: add)
+                    .accessibilityLabel("Add milestone")
                     .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(.top, 6)

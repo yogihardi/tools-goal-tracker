@@ -1,23 +1,25 @@
 import AppKit
+import FocusCore
 import SwiftUI
 
 /// Places the widget's window and opens and closes it as the pointer comes and goes.
 @MainActor
 final class WidgetController: NSObject {
-    private static let edgeGap: CGFloat = 12
     private static let openDelay = Duration.milliseconds(150)
     private static let collapseDelay = Duration.milliseconds(300)
     /// When the widget shrinks away from a still pointer, the pointer hasn't left. Leave time to reach it.
     private static let shrinkDelay = Duration.seconds(5)
 
     private let model: FocusModel
+    private let settings: AppSettings
     private let panel = WidgetPanel()
     private var size = CGSize(width: 60, height: 400)
     private var hoverTask: Task<Void, Never>?
     private var shrankFromPointer = false
 
-    init(model: FocusModel) {
+    init(model: FocusModel, settings: AppSettings) {
         self.model = model
+        self.settings = settings
         super.init()
         let content = WidgetHostingView(rootView: WidgetView(
             model: model, onResize: { [weak self] in self?.contentResized(to: $0) }))
@@ -25,6 +27,8 @@ final class WidgetController: NSObject {
         content.onHover = { [weak self] inside in self?.pointerMoved(inside: inside) }
         panel.contentView = content
         model.onModeChange = { [weak self] in self?.releaseKeyboard() }
+        panel.setShowsOverFullScreen(settings.showsOverFullScreen)
+        settings.onChange = { [weak self] in self?.settingsChanged() }
         NotificationCenter.default.addObserver(
             self, selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -38,9 +42,8 @@ final class WidgetController: NSObject {
     #if DEBUG
     func moveToNextDisplay() {
         let screens = NSScreen.screens
-        guard let current = WidgetDisplay.screen, let index = screens.firstIndex(of: current) else { return }
-        WidgetDisplay.choose(screens[(index + 1) % screens.count])
-        layOut(animated: false)
+        guard let current = settings.screen, let index = screens.firstIndex(of: current) else { return }
+        settings.choose(displayId: screens[(index + 1) % screens.count].uuid)
     }
     #endif
 
@@ -99,13 +102,14 @@ final class WidgetController: NSObject {
 
     @objc private func screensChanged() { layOut(animated: false) }
 
-    /// The right edge stays still, and the widget stays centred vertically.
+    private func settingsChanged() {
+        panel.setShowsOverFullScreen(settings.showsOverFullScreen)
+        layOut(animated: false)
+        panel.orderFrontRegardless()
+    }
+
     private var targetFrame: CGRect? {
-        guard let area = WidgetDisplay.screen?.visibleFrame else { return nil }
-        return CGRect(
-            x: area.maxX - Self.edgeGap - size.width,
-            y: (area.midY - size.height / 2).rounded(),
-            width: size.width, height: size.height)
+        (settings.screen?.visibleFrame).map { settings.height.frame(for: size, in: $0) }
     }
 
     private func layOut(animated: Bool) {

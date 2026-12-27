@@ -141,6 +141,7 @@ private struct HabitList: View {
             HStack(spacing: 8) {
                 InputField("Add a habit", text: $newTitle).onSubmit(add)
                 MainButton("Add", isQuiet: true, action: add)
+                    .accessibilityLabel("Add habit")
                     .disabled(newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(.top, 4)

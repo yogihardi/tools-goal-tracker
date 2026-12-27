@@ -3,7 +3,7 @@ import AppKit
 /// Never seen, because the app has no Dock icon, but copy, paste, undo and Cmd-W only work through a main menu.
 @MainActor
 enum MainMenu {
-    static func make() -> NSMenu {
+    static func make(settings: Selector) -> NSMenu {
         let edit = NSMenu(title: "Edit")
         edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
         edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
@@ -19,6 +19,7 @@ enum MainMenu {
             withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
 
         let app = NSMenu(title: "Focus")
+        app.addItem(withTitle: "Settings\u{2026}", action: settings, keyEquivalent: ",")
         app.addItem(withTitle: "Quit Focus", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         let main = NSMenu()

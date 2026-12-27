@@ -33,16 +33,20 @@ struct MainButton: View {
 }
 
 struct InputField: View {
-    let title: String
-    @Binding var text: String
+    private let prompt: String
+    /// What VoiceOver calls the field, when the prompt is only an example.
+    private let label: String
+    @Binding private var text: String
 
-    init(_ title: String, text: Binding<String>) {
-        self.title = title
+    init(_ prompt: String, label: String? = nil, text: Binding<String>) {
+        self.prompt = prompt
+        self.label = label ?? prompt
         _text = text
     }
 
     var body: some View {
-        TextField(title, text: $text, prompt: Text(title).foregroundStyle(Palette.quietInk))
+        TextField(label, text: $text, prompt: Text(prompt).foregroundStyle(Palette.quietInk))
+            .accessibilityLabel(label)
             .textFieldStyle(.plain)
             .font(.barlow(16))
             .padding(.horizontal, 12)
@@ -135,7 +139,10 @@ struct MoreMenu<Items: View>: View {
 
     var body: some View {
         Menu { items } label: {
-            Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
+            Image(systemName: "ellipsis")
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)

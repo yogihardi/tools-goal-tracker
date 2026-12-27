@@ -46,7 +46,7 @@ struct BlockEditor: View {
                 .frame(height: 44)
             }
             LabeledField("Title") {
-                InputField(choices.first { $0.id == goalId }?.name ?? "Title", text: $title)
+                InputField(choices.first { $0.id == goalId }?.name ?? "Title", label: "Title", text: $title)
             }
             HStack(spacing: 32) {
                 LabeledField("Day") {

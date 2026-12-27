@@ -8,11 +8,6 @@ final class WidgetPanel: NSPanel {
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false)
-        // .floating and .statusBar are reported to sit below full-screen content.
-        level = .screenSaver
-        collectionBehavior = [
-            .canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .stationary, .ignoresCycle,
-        ]
         hidesOnDeactivate = false
         becomesKeyOnlyIfNeeded = true
         isReleasedWhenClosed = false
@@ -20,6 +15,15 @@ final class WidgetPanel: NSPanel {
         backgroundColor = .clear
         hasShadow = true
         animationBehavior = .none
+    }
+
+    func setShowsOverFullScreen(_ shows: Bool) {
+        // .floating and .statusBar are reported to sit below full-screen content.
+        level = shows ? .screenSaver : .floating
+        // An app without a Dock icon still shows over full-screen apps unless .fullScreenNone rules it out.
+        let fullScreen: NSWindow.CollectionBehavior =
+            shows ? [.canJoinAllApplications, .fullScreenAuxiliary] : .fullScreenNone
+        collectionBehavior = fullScreen.union([.canJoinAllSpaces, .stationary, .ignoresCycle])
     }
 
     // A borderless window refuses key status by default, and the note field needs it.

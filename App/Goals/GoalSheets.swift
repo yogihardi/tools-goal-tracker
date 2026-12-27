@@ -30,10 +30,14 @@ struct GoalEditor: View {
             title: goal == nil ? "New goal" : "Edit goal", action: goal == nil ? "Add goal" : "Save",
             canSave: draft != nil, save: save
         ) {
-            LabeledField("Name") { InputField("What do you want to finish?", text: $name) }
-            LabeledField("Outcome") { InputField("How will you know it's done? (optional)", text: $outcome) }
+            LabeledField("Name") { InputField("What do you want to finish?", label: "Name", text: $name) }
+            LabeledField("Outcome") {
+                InputField("How will you know it's done? (optional)", label: "Outcome", text: $outcome)
+             }
             HStack(alignment: .top, spacing: 24) {
-                LabeledField("Hours per week") { InputField("For example 7.5", text: $hours).frame(width: 170) }
+                LabeledField("Hours per week") {
+                    InputField("For example 7.5", label: "Hours per week", text: $hours).frame(width: 170)
+                 }
                 LabeledField("Due date") {
                     HStack(spacing: 12) {
                         Toggle("Has a due date", isOn: $hasDueDate).font(.barlow(16))
@@ -99,7 +103,7 @@ struct StartSession: View {
 
     var body: some View {
         SheetLayout(title: "Start a session", action: "Start", canSave: focus.snapshot == nil, save: start) {
-            LabeledField("Title") { InputField(goal.name, text: $title) }
+            LabeledField("Title") { InputField(goal.name, label: "Title", text: $title) }
             LabeledField("Length") {
                 LengthPicker(minutes: $minutes)
             }
