@@ -32,6 +32,28 @@ import Testing
         }
     }
 
+    @Test func aDatabaseFromTheFirstVersionKeepsItsPlansForEveryDay() throws {
+        try withTemporaryDatabase { url in
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            do {
+                let old = try DatabaseQueue(path: url.path(percentEncoded: false))
+                try FocusDatabase.migrator.migrate(old, upTo: "v1")
+                try old.write {
+                    try $0.execute(
+                        sql: """
+                            INSERT INTO goal (id, name, color, sort_order, created_at) VALUES (1, 'Old', 'blue', 0, 0);
+                            INSERT INTO weekly_plan VALUES (1, '2026-12-21', 600);
+                            """)
+                }
+            }
+            let goals = GoalStore(
+                database: try .open(at: url), now: TestClock().read, timeZone: { TimeZone(identifier: "UTC")! })
+            #expect(try goals.summaries().map(\.goal.name) == ["Old"])
+            #expect(try goals.summaries().first?.weekPlan == WeekPlan(minutes: 600, days: .all))
+        }
+    }
+
     @Test func reopeningKeepsData() throws {
         try withTemporaryDatabase { url in
             _ = try Fixture(url: url)

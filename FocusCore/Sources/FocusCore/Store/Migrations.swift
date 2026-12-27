@@ -7,6 +7,14 @@ extension FocusDatabase {
         migrator.registerMigration("v1") { db in
             try db.execute(sql: schemaV1)
         }
+        // Which days a plan is for, as in Weekdays. Plans from before this counted every day.
+        migrator.registerMigration("v2") { db in
+            try db.execute(
+                sql: """
+                    ALTER TABLE weekly_plan
+                    ADD COLUMN weekdays INTEGER NOT NULL DEFAULT 127 CHECK (weekdays BETWEEN 1 AND 127)
+                    """)
+        }
         return migrator
     }
 

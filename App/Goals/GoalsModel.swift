@@ -98,6 +98,7 @@ final class GoalsModel {
         switch error as? GoalError {
         case .nameMissing: "Give the goal a name."
         case .hoursOutOfRange: "Hours per day must be between 0 and 24."
+        case .daysMissing: "Choose at least one day."
         case .titleMissing: "Give the milestone a title."
         case .sessionActive: "This goal has a session in progress. Finish it, then archive the goal."
         case .milestoneTicked: "Untick the milestone before deleting it."
