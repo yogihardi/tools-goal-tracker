@@ -232,8 +232,7 @@ private struct WhatsNext: View {
                 WidgetButton("2 h") { model.start(picked, minutes: 120) }
             }
         } else {
-            // The button to add one comes with the Goals screen in phase 3.
-            Text("Add your first goal").font(.barlow(16)).foregroundStyle(Palette.widgetQuietText)
+            WidgetButton("Add your first goal") { model.onAddGoal?() }
         }
     }
 

@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private var model: FocusModel?
     private var widget: WidgetController?
+    private var mainWindow: MainWindowController?
 
     static func main() {
         let app = NSApplication.shared
@@ -24,8 +25,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let model = FocusModel(database: database)
         let widget = WidgetController(model: model)
         widget.show()
+        let mainWindow = MainWindowController(goals: GoalsModel(database: database, focus: model), focus: model)
+        model.onAddGoal = { [weak mainWindow] in mainWindow?.showNewGoal() }
         self.model = model
         self.widget = widget
+        self.mainWindow = mainWindow
+        NSApp.mainMenu = MainMenu.make()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Focus")
@@ -80,6 +85,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        add("Open Focus", #selector(openMainWindow), to: menu)
+        menu.addItem(.separator())
         if let status = model?.snapshot?.session.status, status != .checkin {
             add("\(status == .paused ? "Resume" : "Pause")", #selector(togglePause), to: menu)
             menu.addItem(.separator())
@@ -101,10 +108,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
     }
 
+    @objc private func openMainWindow() { mainWindow?.show() }
     @objc private func togglePause() { model?.togglePause() }
 
     #if DEBUG
-    @objc private func addSampleData() { model?.addSampleData() }
+    @objc private func addSampleData() {
+        model?.addSampleData()
+        mainWindow?.refresh()
+    }
     @objc private func moveToNextDisplay() { widget?.moveToNextDisplay() }
     #endif
 }

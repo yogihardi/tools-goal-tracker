@@ -37,7 +37,7 @@ public final class PlanStore: Sendable {
         }
     }
 
-    private static func fetchGoals(_ db: Database) throws -> [Goal] {
+    static func fetchGoals(_ db: Database) throws -> [Goal] {
         try Goal.fetchAll(db, sql: "SELECT * FROM goal WHERE archived_at IS NULL ORDER BY sort_order, id")
     }
 

@@ -17,6 +17,8 @@ final class FocusModel {
     private(set) var now = Date()
 
     @ObservationIgnored var onModeChange: (() -> Void)?
+    /// Opens the main window with a new goal ready to fill in.
+    @ObservationIgnored var onAddGoal: (() -> Void)?
     @ObservationIgnored private var timer: Timer?
     private let sessions: SessionStore
     private let plan: PlanStore
@@ -40,10 +42,14 @@ final class FocusModel {
 
     func start(_ block: UpcomingBlock) { perform { try sessions.start(blockId: block.id) } }
 
-    /// Without a planned block there is no title to use, so the session takes the goal's name.
-    func start(_ goal: Goal, minutes: Int64) {
+    /// Without a title, the session takes the goal's name.
+    func start(_ goal: Goal, title: String = "", minutes: Int64) {
         guard let id = goal.id else { return }
-        perform { try sessions.start(goalId: id, title: goal.name, plannedSeconds: minutes * 60) }
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        perform {
+            try sessions.start(
+                goalId: id, title: title.isEmpty ? goal.name : title, plannedSeconds: minutes * 60)
+        }
     }
 
     func togglePause() { perform { try isPaused ? sessions.resume() : sessions.pause() } }
@@ -73,6 +79,12 @@ final class FocusModel {
     func expand() {
         refreshPlan()
         changeMode { $0.expand() }
+    }
+
+    /// Call after goals were changed in the main window.
+    func goalsChanged() {
+        refreshPlan()
+        do { goal = try snapshot.flatMap { try plan.goal(id: $0.session.goalId) } } catch { show(error) }
     }
 
     func collapse() {

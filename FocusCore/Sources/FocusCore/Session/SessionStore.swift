@@ -216,7 +216,7 @@ public final class SessionStore: Sendable {
         snapshot.session.endedAt = time
     }
 
-    private static func fetchActive(_ db: Database) throws -> SessionSnapshot? {
+    static func fetchActive(_ db: Database) throws -> SessionSnapshot? {
         try Session.filter(sql: "ended_at IS NULL").fetchOne(db).map { try withSegments($0, db) }
     }
 

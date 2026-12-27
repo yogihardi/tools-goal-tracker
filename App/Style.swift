@@ -10,6 +10,12 @@ enum Palette {
     static let widgetQuietText = Color(hex: 0xB4BFCB)
     /// Text on a goal-coloured button.
     static let onAccent = Color(hex: 0x14100C)
+
+    static let sidebar = Color(hex: 0xE6EBF0)
+    /// Text in the main window, and the background of its main buttons.
+    static let ink = Color(hex: 0x1D2630)
+    static let quietInk = Color(hex: 0x4C5967)
+    static let line = Color(hex: 0xDCE2E8)
 }
 
 extension GoalColor {
@@ -21,6 +27,33 @@ extension GoalColor {
         case .blue: Color(hex: 0x6DB8FF)
         }
     }
+
+    /// Bars in the main window.
+    var bar: Color {
+        switch self {
+        case .orange: Color(hex: 0xC24E00)
+        case .purple: Color(hex: 0x56439C)
+        case .blue: Color(hex: 0x1F5F9E)
+        }
+    }
+
+    var card: Color {
+        switch self {
+        case .orange: Color(hex: 0xFFE9DA)
+        case .purple: Color(hex: 0xECE9F6)
+        case .blue: Color(hex: 0xE2EDF8)
+        }
+    }
+
+    var track: Color {
+        switch self {
+        case .orange: Color(hex: 0xF4C9AC)
+        case .purple: Color(hex: 0xCFC8E8)
+        case .blue: Color(hex: 0xBBD3EA)
+        }
+    }
+
+    var name: String { rawValue.capitalized }
 }
 
 extension Font {
