@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         widget.show()
         let mainWindow = MainWindowController(
             today: DayModel(database: database, focus: model), goals: GoalsModel(database: database, focus: model),
-            focus: model)
+            reports: ReportModel(database: database), focus: model)
         model.onAddGoal = { [weak mainWindow] in mainWindow?.showNewGoal() }
         model.onOpenToday = { [weak mainWindow] in mainWindow?.showToday() }
         self.model = model

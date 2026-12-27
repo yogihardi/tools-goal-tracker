@@ -4,6 +4,7 @@ import SwiftUI
 struct GoalsView: View {
     @Bindable var model: GoalsModel
     let focus: FocusModel
+    let onReport: (Goal) -> Void
     @State private var archiving: GoalSummary?
 
     var body: some View {
@@ -54,14 +55,15 @@ struct GoalsView: View {
         ) { summary in
             Button("Archive goal") { model.archive(summary) }
         } message: { _ in
-            Text("It leaves Goals and the widget. Its history is kept, but there is no way to bring it back yet.")
+            Text("It leaves Goals and the widget. Its reports are kept, but there is no way to bring it back yet.")
         }
     }
 
     private func card(_ summary: GoalSummary, isLarge: Bool) -> some View {
         GoalCard(
             summary: summary, isLarge: isLarge, model: model,
-            activeTitle: focus.snapshot?.session.title, onArchive: { archiving = summary })
+            activeTitle: focus.snapshot?.session.title, onArchive: { archiving = summary },
+            onReport: { onReport(summary.goal) })
     }
 }
 
@@ -72,6 +74,7 @@ private struct GoalCard: View {
     /// The session in progress, on any goal.
     let activeTitle: String?
     let onArchive: () -> Void
+    let onReport: () -> Void
     @State private var isOpen = false
 
     private var goal: Goal { summary.goal }
@@ -89,13 +92,7 @@ private struct GoalCard: View {
                 actions
             }
             VStack(alignment: .leading, spacing: 8) {
-                GeometryReader { proxy in
-                    goal.color.bar.frame(width: proxy.size.width * fraction)
-                }
-                .frame(height: 12)
-                .background(goal.color.track)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .accessibilityHidden(true)
+                PlanBar(color: goal.color, seconds: summary.weekSeconds, plannedMinutes: summary.weekPlanMinutes)
                 Text(weekText).font(.barlow(16, .medium))
             }
             if isLarge {
@@ -115,8 +112,12 @@ private struct GoalCard: View {
                 if isOpen { MilestoneList(summary: summary, model: model) }
             }
             VStack(alignment: .leading, spacing: 6) {
-                MainButton("Start a session") { model.sheet = .start(summary) }
-                    .disabled(activeTitle != nil)
+                HStack(spacing: 10) {
+                    MainButton("Start a session") { model.sheet = .start(summary) }
+                        .disabled(activeTitle != nil)
+                    MainButton("Report", isQuiet: true, action: onReport)
+                        .accessibilityLabel("This month's report for \(goal.name)")
+                }
                 if let activeTitle {
                     Text("Finish \u{201C}\(activeTitle)\u{201D} before starting another.")
                         .font(.barlow(14)).foregroundStyle(Palette.quietInk)
@@ -152,11 +153,6 @@ private struct GoalCard: View {
     private var due: String? {
         goal.dueDay.flatMap { LocalDay.date(from: $0, in: .current) }?
             .formatted(.dateTime.day().month(.wide).year())
-    }
-
-    private var fraction: Double {
-        guard summary.weekPlanMinutes > 0 else { return 0 }
-        return min(1, Double(summary.weekSeconds) / Double(summary.weekPlanMinutes * 60))
     }
 
     private var weekText: String {

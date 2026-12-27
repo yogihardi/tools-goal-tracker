@@ -5,13 +5,15 @@ import SwiftUI
 final class MainWindowController: NSObject, NSWindowDelegate {
     private let today: DayModel
     private let goals: GoalsModel
+    private let reports: ReportModel
     private let focus: FocusModel
     private let navigation = Navigation()
     private lazy var window = makeWindow()
 
-    init(today: DayModel, goals: GoalsModel, focus: FocusModel) {
+    init(today: DayModel, goals: GoalsModel, reports: ReportModel, focus: FocusModel) {
         self.today = today
         self.goals = goals
+        self.reports = reports
         self.focus = focus
     }
 
@@ -36,6 +38,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     func refresh() {
         today.refresh()
         goals.refresh()
+        reports.refresh()
     }
 
     /// Saves a note that is still waiting for typing to stop.
@@ -56,7 +59,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
         window.appearance = NSAppearance(named: .aqua)
         window.backgroundColor = .white
         let content = NSHostingView(rootView: MainView(
-            navigation: navigation, today: today, goals: goals, focus: focus))
+            navigation: navigation, today: today, goals: goals, reports: reports, focus: focus))
         content.sizingOptions = []
         window.contentView = content
         window.contentMinSize = NSSize(width: 900, height: 640)

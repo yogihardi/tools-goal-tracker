@@ -144,3 +144,31 @@ struct MoreMenu<Items: View>: View {
         .accessibilityLabel(label)
     }
 }
+
+struct ArrowButton: View {
+    let icon: String
+    let label: String
+    let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.line))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(isEnabled ? 1 : 0.4)
+        .accessibilityLabel(label)
+    }
+}
+
+extension TimeText {
+    /// "6 h 10 min of 8 h 35 min", or that nothing was planned.
+    static func against(_ seconds: Int64, planned minutes: Int) -> String {
+        let spent = duration(seconds)
+        return minutes > 0 ? "\(spent) of \(duration(Int64(minutes) * 60))" : "\(spent), no plan"
+    }
+}

@@ -4,12 +4,13 @@ import SwiftUI
 @Observable
 final class Navigation {
     enum Screen: String, CaseIterable {
-        case today = "Today", goals = "Goals"
+        case today = "Today", goals = "Goals", reports = "Reports"
 
         var icon: String {
             switch self {
             case .today: "calendar.day.timeline.left"
             case .goals: "target"
+            case .reports: "chart.bar"
             }
         }
     }
@@ -17,11 +18,12 @@ final class Navigation {
     var screen = Screen.today
 }
 
-/// The sidebar and the chosen screen. Reports joins the sidebar when it is built.
+/// The sidebar and the chosen screen.
 struct MainView: View {
     let navigation: Navigation
     let today: DayModel
     let goals: GoalsModel
+    let reports: ReportModel
     let focus: FocusModel
 
     var body: some View {
@@ -36,11 +38,13 @@ struct MainView: View {
             Group {
                 switch navigation.screen {
                 case .today:
-                    TodayView(model: today, focus: focus) {
-                        navigation.screen = .goals
-                        goals.sheet = .new
+                    TodayView(model: today, focus: focus, onAddGoal: addGoal)
+                case .goals:
+                    GoalsView(model: goals, focus: focus) { goal in
+                        reports.showThisMonth(for: goal)
+                        navigation.screen = .reports
                     }
-                case .goals: GoalsView(model: goals, focus: focus)
+                case .reports: ReportsView(model: reports, focus: focus, onAddGoal: addGoal)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -48,6 +52,11 @@ struct MainView: View {
         .background(.white)
         .foregroundStyle(Palette.ink)
         .environment(\.colorScheme, .light)
+    }
+
+    private func addGoal() {
+        navigation.screen = .goals
+        goals.sheet = .new
     }
 
     private func item(_ screen: Navigation.Screen) -> some View {

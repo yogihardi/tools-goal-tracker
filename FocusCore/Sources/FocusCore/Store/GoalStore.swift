@@ -63,8 +63,9 @@ public final class GoalStore: Sendable {
                     goal: goal,
                     milestones: try Milestone.filter(sql: "goal_id = ?", arguments: [goal.id])
                         .order(sql: "sort_order, id").fetchAll(db),
-                    weekSeconds: try Self.secondsSpent(
-                        db, goalId: goal.id!, from: week.start.unixSeconds, to: week.end.unixSeconds, at: date),
+                    weekSeconds: try TimeLog.stretches(
+                        db, goalId: goal.id!, from: week.start.unixSeconds, to: week.end.unixSeconds, at: date
+                    ).reduce(0) { $0 + $1.upperBound - $1.lowerBound },
                     weekPlanMinutes: try Self.plannedMinutes(
                         db, goalId: goal.id!, week: LocalDay.string(for: week.start, in: zone)))
             }
@@ -203,29 +204,12 @@ public final class GoalStore: Sendable {
                 """, arguments: [goalId, week, minutes])
     }
 
-    private static func plannedMinutes(_ db: Database, goalId: Int64, week: String) throws -> Int {
+    static func plannedMinutes(_ db: Database, goalId: Int64, week: String) throws -> Int {
         try Int.fetchOne(
             db,
             sql: """
                 SELECT minutes FROM weekly_plan WHERE goal_id = ? AND from_week <= ?
                 ORDER BY from_week DESC LIMIT 1
                 """, arguments: [goalId, week]) ?? 0
-    }
-
-    /// Time on a goal inside a stretch of time. Segments that cross its edges are cut there.
-    private static func secondsSpent(
-        _ db: Database, goalId: Int64, from: Int64, to: Int64, at date: Date
-    ) throws -> Int64 {
-        let closed = try Int64.fetchOne(
-            db,
-            sql: """
-                SELECT SUM(MIN(segment.ended_at, :to) - MAX(segment.started_at, :from))
-                FROM segment JOIN session ON session.id = segment.session_id
-                WHERE session.goal_id = :goal AND segment.started_at < :to AND segment.ended_at > :from
-                """, arguments: ["goal": goalId, "from": from, "to": to]) ?? 0
-        guard let active = try SessionStore.fetchActive(db), active.session.goalId == goalId,
-            let open = active.openSegment, let runsOutAt = active.runsOutAt
-        else { return closed }
-        return closed + max(0, min(date.unixSeconds, runsOutAt, to) - max(open.startedAt, from))
     }
 }

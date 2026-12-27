@@ -57,8 +57,8 @@ struct TodayView: View {
             }
             Spacer(minLength: 0)
             if !model.isToday { MainButton("Today", isQuiet: true, action: model.showToday) }
-            arrow("chevron.left", "Previous day", -1)
-            arrow("chevron.right", "Next day", 1)
+            ArrowButton(icon: "chevron.left", label: "Previous day") { model.move(by: -1) }
+            ArrowButton(icon: "chevron.right", label: "Next day") { model.move(by: 1) }
             if model.summary?.position != .past {
                 if model.goals.isEmpty {
                     MainButton("Add your first goal", action: onAddGoal)
@@ -72,18 +72,6 @@ struct TodayView: View {
     private var title: String {
         LocalDay.date(from: model.day, in: .current)?
             .formatted(.dateTime.weekday(.wide).day().month(.wide)) ?? model.day
-    }
-
-    private func arrow(_ icon: String, _ label: String, _ days: Int) -> some View {
-        Button { model.move(by: days) } label: {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 44, height: 44)
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.line))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 
     private var note: some View {
