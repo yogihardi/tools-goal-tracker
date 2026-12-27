@@ -13,16 +13,17 @@ final class WidgetController: NSObject {
     private let model: FocusModel
     private let settings: AppSettings
     private let panel = WidgetPanel()
-    private var size = CGSize(width: 60, height: 400)
+    private var size: CGSize
     private var hoverTask: Task<Void, Never>?
     private var shrankFromPointer = false
 
     init(model: FocusModel, settings: AppSettings) {
         self.model = model
         self.settings = settings
+        size = settings.edge.slimSize
         super.init()
         let content = WidgetHostingView(rootView: WidgetView(
-            model: model, onResize: { [weak self] in self?.contentResized(to: $0) }))
+            model: model, settings: settings, onResize: { [weak self] in self?.contentResized(to: $0) }))
         content.sizingOptions = []
         content.onHover = { [weak self] inside in self?.pointerMoved(inside: inside) }
         panel.contentView = content
@@ -104,12 +105,14 @@ final class WidgetController: NSObject {
 
     private func settingsChanged() {
         panel.setShowsOverFullScreen(settings.showsOverFullScreen)
+        // The slim bar changes shape between the sides and the top or bottom.
+        if model.mode == .slim { size = settings.edge.slimSize }
         layOut(animated: false)
         panel.orderFrontRegardless()
     }
 
     private var targetFrame: CGRect? {
-        (settings.screen?.visibleFrame).map { settings.height.frame(for: size, in: $0) }
+        (settings.screen?.visibleFrame).map { settings.edge.frame(for: size, in: $0) }
     }
 
     private func layOut(animated: Bool) {

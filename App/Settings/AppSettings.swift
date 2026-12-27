@@ -6,8 +6,8 @@ import ServiceManagement
 @MainActor
 @Observable
 final class AppSettings {
-    var height: WidgetHeight {
-        didSet { save(height.rawValue, "widgetHeight") }
+    var edge: WidgetEdge {
+        didSet { save(edge.rawValue, "widgetEdge") }
     }
     var showsOverFullScreen: Bool {
         didSet { save(showsOverFullScreen, "showOverFullScreen") }
@@ -22,7 +22,7 @@ final class AppSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        height = defaults.string(forKey: "widgetHeight").flatMap(WidgetHeight.init) ?? .middle
+        edge = defaults.string(forKey: "widgetEdge").flatMap(WidgetEdge.init) ?? .right
         showsOverFullScreen = defaults.object(forKey: "showOverFullScreen") as? Bool ?? true
         displayId = defaults.string(forKey: "widgetDisplay")
         displayName = defaults.string(forKey: "widgetDisplayName")

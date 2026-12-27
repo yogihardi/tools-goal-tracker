@@ -3,6 +3,7 @@ import SwiftUI
 
 struct WidgetView: View {
     let model: FocusModel
+    let settings: AppSettings
     let onResize: (CGSize) -> Void
 
     var body: some View {
@@ -11,8 +12,8 @@ struct WidgetView: View {
                 // Resize the window after this layout pass, not during it.
                 Task { onResize(size) }
             }
-            // The window grows to the left, so the content holds on to the right edge.
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .trailing)
+            // The window grows away from its screen edge, so the content holds on to that side.
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: alignment)
             .background(Palette.widgetBackground)
             .clipShape(shape)
             .overlay(shape.strokeBorder(Palette.widgetBorder))
@@ -21,15 +22,25 @@ struct WidgetView: View {
             .ignoresSafeArea()
     }
 
+    private var alignment: Alignment {
+        switch settings.edge {
+        case .top: .top
+        case .bottom: .bottom
+        case .left: .leading
+        case .right: .trailing
+        }
+    }
+
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 18) }
 
     @ViewBuilder private var content: some View {
         if model.mode == .slim {
-            SlimBar(model: model).frame(width: 60, height: 400)
+            SlimBar(model: model, isHorizontal: settings.edge.isHorizontal)
+                .frame(width: settings.edge.slimSize.width, height: settings.edge.slimSize.height)
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 switch model.mode {
-                case .open: OpenSession(model: model)
+                case .open: OpenSession(model: model, edge: settings.edge)
                 case .checkIn: CheckIn(model: model)
                 case .whatsNext, .slim: WhatsNext(model: model)
                 }
@@ -48,32 +59,57 @@ struct WidgetView: View {
 
 private struct SlimBar: View {
     let model: FocusModel
+    /// Lying along the top or bottom of the screen.
+    let isHorizontal: Bool
 
     var body: some View {
         Button(action: model.expand) {
-            VStack(spacing: 12) {
-                if model.snapshot != nil {
-                    Text(TimeText.slim(model.remaining)).font(.timer(26)).frame(height: 28)
-                }
-                GeometryReader { proxy in
-                    VStack(spacing: 0) {
-                        Spacer(minLength: 0)
-                        accent.frame(height: proxy.size.height * model.fractionLeft)
-                    }
-                }
-                .frame(width: 28)
-                .background(Palette.widgetTrack)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                SidewaysLayout(maxLength: 150) {
-                    Text(label).font(.barlow(16, .semibold)).lineLimit(1).rotationEffect(.degrees(-90))
-                }
-            }
-            .padding(.vertical, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
+            Group { if isHorizontal { horizontal } else { vertical } }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel)
+    }
+
+    @ViewBuilder private var time: some View {
+        if model.snapshot != nil {
+            Text(TimeText.slim(model.remaining)).font(.timer(26)).fixedSize().frame(height: 28)
+        }
+    }
+
+    private var title: some View { Text(label).font(.barlow(16, .semibold)).lineLimit(1) }
+
+    private var horizontal: some View {
+        HStack(spacing: 12) {
+            time
+            GeometryReader { proxy in accent.frame(width: proxy.size.width * model.fractionLeft) }
+                .frame(minWidth: 70)
+                .frame(height: 28)
+                .background(Palette.widgetTrack)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            title.frame(maxWidth: 130).fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var vertical: some View {
+        VStack(spacing: 12) {
+            time
+            GeometryReader { proxy in
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    accent.frame(height: proxy.size.height * model.fractionLeft)
+                }
+            }
+            .frame(width: 28)
+            .background(Palette.widgetTrack)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            SidewaysLayout(maxLength: 150) {
+                title.rotationEffect(.degrees(-90))
+            }
+        }
+        .padding(.vertical, 16)
     }
 
     private var accent: Color { model.goal?.color.onDark ?? Palette.widgetTrack }
@@ -110,6 +146,7 @@ private struct SidewaysLayout: Layout {
 
 private struct OpenSession: View {
     let model: FocusModel
+    let edge: WidgetEdge
 
     var body: some View {
         if let session = model.snapshot?.session, let goal = model.goal {
@@ -122,7 +159,7 @@ private struct OpenSession: View {
                 }
                 Spacer(minLength: 0)
                 Button(action: model.collapse) {
-                    Image(systemName: "chevron.right")
+                    Image(systemName: collapseIcon)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(Palette.widgetQuietText)
                         .frame(width: 44, height: 44)
@@ -164,6 +201,16 @@ private struct OpenSession: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+    }
+
+    /// Points to the screen edge the widget shrinks towards.
+    private var collapseIcon: String {
+        switch edge {
+        case .top: "chevron.up"
+        case .bottom: "chevron.down"
+        case .left: "chevron.left"
+        case .right: "chevron.right"
         }
     }
 

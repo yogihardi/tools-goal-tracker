@@ -75,15 +75,17 @@ struct SettingsView: View {
                 if missing != nil { quiet("It is on the main display until that one is connected again.") }
             }
             VStack(alignment: .leading, spacing: 6) {
-                label("Height on screen")
-                Picker("Height on screen", selection: $settings.height) {
-                    Text("Top").tag(WidgetHeight.top)
-                    Text("Middle").tag(WidgetHeight.middle)
-                    Text("Bottom").tag(WidgetHeight.bottom)
+                label("Position on screen")
+                Picker("Position on screen", selection: $settings.edge) {
+                    Text("Top").tag(WidgetEdge.top)
+                    Text("Bottom").tag(WidgetEdge.bottom)
+                    Text("Left").tag(WidgetEdge.left)
+                    Text("Right").tag(WidgetEdge.right)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .frame(minHeight: 32)
+                quiet("The widget sits in the middle of that edge.")
             }
             Toggle("Show the widget over full-screen apps", isOn: $settings.showsOverFullScreen)
                 .frame(minHeight: 44)
