@@ -9,7 +9,11 @@ xcodegen generate          # after changing project.yml or adding files
 swift test --package-path FocusCore
 xcodebuild -project Focus.xcodeproj -scheme Focus -destination 'platform=macOS' -derivedDataPath build build
 open build/Build/Products/Debug/Focus.app
+scripts/deploy.sh          # test, build Release, install to /Applications; uses the real database
 ```
+
+The version comes from git (`v*` tag, else commit hash; `-dirty` if uncommitted) and shows in the menu.
+Run the deploy only when the user asks: opening the installed app migrates their real `focus.sqlite`.
 
 If a test build says a `TestingMacros` plugin was not found (seen with the Command Line Tools only), add
 `-Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing`.
