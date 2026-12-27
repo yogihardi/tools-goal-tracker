@@ -5,6 +5,8 @@ import SwiftUI
 struct GoalEditor: View {
     let model: GoalsModel
     let goal: Goal?
+    /// The plan being edited, in minutes a week.
+    private let currentPlan: Int?
     @State private var name: String
     @State private var outcome: String
     @State private var hasDueDate: Bool
@@ -16,13 +18,14 @@ struct GoalEditor: View {
     init(model: GoalsModel, summary: GoalSummary?) {
         self.model = model
         goal = summary?.goal
+        currentPlan = summary?.weekPlanMinutes
         let dueDate = summary?.goal.dueDay.flatMap { LocalDay.date(from: $0, in: .current) }
         _name = State(initialValue: summary?.goal.name ?? "")
         _outcome = State(initialValue: summary?.goal.outcome ?? "")
         _hasDueDate = State(initialValue: dueDate != nil)
         _due = State(initialValue: dueDate ?? Date())
         _color = State(initialValue: summary?.goal.color ?? .orange)
-        _hours = State(initialValue: summary.map { WeeklyHours.text($0.weekPlanMinutes) } ?? "")
+        _hours = State(initialValue: summary.map { DailyHours.text(weeklyMinutes: $0.weekPlanMinutes) } ?? "")
     }
 
     var body: some View {
@@ -35,8 +38,10 @@ struct GoalEditor: View {
                 InputField("How will you know it's done? (optional)", label: "Outcome", text: $outcome)
              }
             HStack(alignment: .top, spacing: 24) {
-                LabeledField("Hours per week") {
-                    InputField("For example 7.5", label: "Hours per week", text: $hours).frame(width: 170)
+                LabeledField("Hours per day") {
+                    InputField("For example 1.5", label: "Hours per day", text: $hours).frame(width: 170)
+                    Text(weeklyMinutes.map { "\(TimeText.duration(Int64($0) * 60)) a week" } ?? "Counts all 7 days")
+                        .font(.barlow(14)).foregroundStyle(Palette.quietInk)
                  }
                 LabeledField("Due date") {
                     HStack(spacing: 12) {
@@ -78,10 +83,12 @@ struct GoalEditor: View {
         .accessibilityAddTraits(option == color ? .isSelected : [])
     }
 
+    private var weeklyMinutes: Int? { DailyHours.weeklyMinutes(from: hours, current: currentPlan) }
+
     /// Nil until there is a name and a valid number of hours.
     private var draft: GoalDraft? {
         guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            let minutes = WeeklyHours.minutes(from: hours)
+            let minutes = weeklyMinutes
         else { return nil }
         return GoalDraft(
             name: name, outcome: outcome,

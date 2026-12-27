@@ -179,7 +179,7 @@ public final class GoalStore: Sendable {
         draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         draft.outcome = draft.outcome.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !draft.name.isEmpty else { throw GoalError.nameMissing }
-        guard WeeklyHours.allowed.contains(draft.weeklyMinutes) else { throw GoalError.hoursOutOfRange }
+        guard (0...7 * 24 * 60).contains(draft.weeklyMinutes) else { throw GoalError.hoursOutOfRange }
         return draft
     }
 

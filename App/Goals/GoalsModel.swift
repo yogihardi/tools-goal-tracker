@@ -97,7 +97,7 @@ final class GoalsModel {
     private func text(for error: any Error) -> String {
         switch error as? GoalError {
         case .nameMissing: "Give the goal a name."
-        case .hoursOutOfRange: "Hours per week must be between 0 and 168."
+        case .hoursOutOfRange: "Hours per day must be between 0 and 24."
         case .titleMissing: "Give the milestone a title."
         case .sessionActive: "This goal has a session in progress. Finish it, then archive the goal."
         case .milestoneTicked: "Untick the milestone before deleting it."

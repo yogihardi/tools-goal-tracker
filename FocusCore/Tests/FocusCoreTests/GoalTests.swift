@@ -169,17 +169,26 @@ import Testing
     }
 
     @Test(arguments: [
-        ("10", 600), ("7.5", 450), ("7,5", 450), (" 0 ", 0), ("168", 10080),
-        ("", nil), ("abc", nil), ("-1", nil), ("169", nil), ("nan", nil),
+        ("2", 840), ("1.5", 630), ("1,5", 630), (" 0 ", 0), ("24", 10080),
+        ("", nil), ("abc", nil), ("-1", nil), ("24.5", nil), ("nan", nil),
     ] as [(String, Int?)])
-    func hoursAreReadFromText(text: String, minutes: Int?) {
-        #expect(WeeklyHours.minutes(from: text) == minutes)
+    func hoursPerDayBecomeAPlanForSevenDays(text: String, weekly: Int?) {
+        #expect(DailyHours.weeklyMinutes(from: text) == weekly)
     }
 
-    @Test func hoursAreWrittenWithoutExtraDigits() {
-        #expect(WeeklyHours.text(600) == "10")
-        #expect(WeeklyHours.text(450) == "7.5")
-        #expect([0, 5, 20, 125, 599].allSatisfy { WeeklyHours.minutes(from: WeeklyHours.text($0)) == $0 })
+    @Test func hoursPerDayAreWrittenWithoutExtraDigits() {
+        #expect(DailyHours.text(weeklyMinutes: 840) == "2")
+        #expect(DailyHours.text(weeklyMinutes: 630) == "1.5")
+        #expect(DailyHours.text(weeklyMinutes: 600) == "1.43")
+    }
+
+    @Test func savingWithoutTouchingTheHoursKeepsThePlanExactly() {
+        // 10 h a week doesn't divide evenly into seven days.
+        for weekly in [0, 5, 600, 601, 1000, 10080] {
+            let shown = DailyHours.text(weeklyMinutes: weekly)
+            #expect(DailyHours.weeklyMinutes(from: shown, current: weekly) == weekly)
+        }
+        #expect(DailyHours.weeklyMinutes(from: "2", current: 600) == 840)
     }
 
     // MARK: Time this week

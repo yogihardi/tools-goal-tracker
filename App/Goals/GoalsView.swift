@@ -28,7 +28,7 @@ struct GoalsView: View {
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("A goal is something you want to finish, with the hours a week you'll give it.")
+                        Text("A goal is something you want to finish, with the hours a day you'll give it.")
                             .font(.barlow(17)).foregroundStyle(Palette.quietInk)
                         MainButton("Add your first goal") { model.sheet = .new }
                     }
