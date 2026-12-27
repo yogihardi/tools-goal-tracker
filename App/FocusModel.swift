@@ -49,7 +49,12 @@ final class FocusModel {
     func togglePause() { perform { try isPaused ? sessions.resume() : sessions.pause() } }
     func addTime() { perform { try sessions.addTime() } }
     func finish() { perform { try sessions.finish() } }
-    func saveNote(_ note: String) { perform { try sessions.saveNote(note) } }
+    /// The note field can send its text again as it closes, just after an answer has ended the check-in.
+    /// Every edit was already saved as it was typed, so that late copy is ignored.
+    func saveNote(_ note: String) {
+        guard mode == .checkIn else { return }
+        perform { try sessions.saveNote(note) }
+    }
     func pauseForInterruption() { perform { try sessions.pauseForInterruption() } }
 
     func answer(_ answer: CheckInAnswer) {
